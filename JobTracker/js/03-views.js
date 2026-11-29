@@ -109,11 +109,6 @@ function vDash(){
  const dueSoon=A.filter(a=>a.status==='wish'&&a.due&&dayDiff(a.due,today())>=0&&dayDiff(a.due,today())<=3).sort((x,y)=>x.due.localeCompare(y.due));
  const dl=A.filter(a=>a.status==='offer'&&a.offer?.deadline&&dayDiff(a.offer.deadline,today())<=3&&dayDiff(a.offer.deadline,today())>=0);
  const ws=weekStart(),weekN=sent.filter(a=>a.appliedAt&&new Date(a.appliedAt+'T00:00')>=ws).length,goal=+db.settings.weekGoal||0;
- const weeks=[];for(let i=7;i>=0;i--){const s=new Date(ws-i*7*864e5),e=new Date(+s+7*864e5);weeks.push({l:`${s.getMonth()+1}/${s.getDate()}`,n:sent.filter(a=>{const d=new Date(a.appliedAt+'T00:00');return d>=s&&d<e;}).length});}
- const wmax=Math.max(1,...weeks.map(w=>w.n));
- const fun=[['投递',sent.length,'#5f5a63'],['有回应',responded.length,'#959ba6'],['进入面试',interviewed.length,'#5f5a63'],['拿到 Offer',offers.length,'#4b4852']];
- const chs=CH.map(c=>{const L=sent.filter(a=>a.channel===c);return{c,n:L.length,r:L.filter(a=>responded.includes(a)).length};}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
- const cmax=Math.max(1,...chs.map(x=>x.n));
  const hasSample=A.some(a=>a.sample);
  return `${meCard()}${mailCard()}${A.length?weekCard()+todayCard():vEmpty()}${lcCard()}${subCard()}
  ${hasSample?`<div class="alert info">ℹ️ 当前包含示例数据，熟悉后可以<a href="#" data-act="clearsample" style="margin-left:4px">一键清除示例</a></div>`:''}
@@ -138,6 +133,20 @@ function vDash(){
    ${!AGA.length&&!review.length&&!IVS.L.length&&!duePeople().length?'<div class="empty">暂时没有需要处理的事项 🎉</div>':''}
   </div>
  </div>
+ <p class="t2" style="margin:14px 2px 0">求职漏斗、每周投递、渠道效果和投递时间统计在 <a href="#" data-view="review">回顾与历程</a> 页。</p>`;
+}
+/* 投递分析：原来在概览上，挪到「回顾与历程」页 */
+function dashStats(){if(!db.apps.length)return '';
+ const A=db.apps,sent=A.filter(a=>a.status!=='wish');
+ const responded=sent.filter(a=>!['applied','wish'].includes(a.status)||a.events.some(e=>e.type!=='note'&&e.type!=='followup'));
+ const interviewed=sent.filter(a=>['interview','hr','offer'].includes(a.status)||a.events.some(e=>e.type==='interview'));
+ const offers=A.filter(a=>a.status==='offer'),RS=replyStats(),ws=weekStart();
+ const weeks=[];for(let i=7;i>=0;i--){const s=new Date(ws-i*7*864e5),e=new Date(+s+7*864e5);weeks.push({l:`${s.getMonth()+1}/${s.getDate()}`,n:sent.filter(a=>{const d=new Date(a.appliedAt+'T00:00');return d>=s&&d<e;}).length});}
+ const wmax=Math.max(1,...weeks.map(w=>w.n));
+ const fun=[['投递',sent.length,'#5f5a63'],['有回应',responded.length,'#959ba6'],['进入面试',interviewed.length,'#5f5a63'],['拿到 Offer',offers.length,'#4b4852']];
+ const chs=CH.map(c=>{const L=sent.filter(a=>a.channel===c);return{c,n:L.length,r:L.filter(a=>responded.includes(a)).length};}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+ const cmax=Math.max(1,...chs.map(x=>x.n));
+ return `<h3 class="rvsec">📊 投递分析<span class="t2">全部时间，不跟上面的「本周 / 本月」走</span></h3>
  <div class="grid two" style="margin-top:16px">
   <div class="card sec"><h3>求职漏斗</h3><div class="funnel">
    ${fun.map(([l,n,c],i)=>`<div class="row"><span>${l}</span><div class="bar"><i style="width:${sent.length?Math.max(n?4:0,n/sent.length*100):0}%;background:${c}"></i></div><div class="n">${n}${i?`<small>${fun[i-1][1]?Math.round(n/fun[i-1][1]*100):0}%</small>`:''}</div></div>`).join('')}
@@ -248,27 +257,31 @@ function vBank(){
 }
 function vSettings(){
  const notifyOK=typeof Notification!=='undefined';
- return `<div class="card set"><h3>💾 数据备份</h3><p>${sync.state==='ok'?`每次修改都会自动保存到 <b>${esc(sync.folder||'文档\\求职进度')}</b>，并且每天保留一份历史备份（最近 30 天）。即使清除了浏览器数据，下次打开也会自动恢复。`:'当前没有连接到本机备份服务，数据只保存在本应用内。请从桌面的「履迹」快捷方式打开，即可开启自动备份。'}</p>
+ return `${setG('data','💾 数据与提醒','备份、恢复、面试提醒',`
+ <div class="card set"><h3>💾 数据备份</h3><p>${sync.state==='ok'?`每次修改都会自动保存到 <b>${esc(sync.folder||'文档\\求职进度')}</b>，并且每天保留一份历史备份（最近 30 天）。即使清除了浏览器数据，下次打开也会自动恢复。`:'当前没有连接到本机备份服务，数据只保存在本应用内。请从桌面的「履迹」快捷方式打开，即可开启自动备份。'}</p>
   <div class="row"><button class="btn" data-act="backupnow" ${TOKEN?'':'disabled'}>立即备份</button><button class="btn" data-act="export">⬇ 导出备份文件</button><button class="btn" data-act="csv">📊 导出为表格（Excel）</button><button class="btn" data-act="import">⬆ 从备份文件导入</button><button class="btn" data-act="history" ${TOKEN?'':'disabled'}>🕰 历史备份</button></div></div>
  <div class="card set"><h3>⏰ 面试提醒</h3><p>开着本应用时，会在笔试 / 面试开始前 1 小时和 15 分钟提醒你。开启系统通知后，最小化窗口也能收到。</p>
   <div class="row"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="chk" data-set="notify" ${db.settings.notify?'checked':''} ${notifyOK?'':'disabled'}>系统通知</label>${notifyOK&&Notification.permission==='denied'?'<span class="t2">通知权限被拒绝，需要在浏览器设置里允许</span>':''}<button class="btn sm" data-act="testnotify">发送一条测试提醒</button></div>
   <div class="row" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="chk" data-set="bgNotify" ${db.settings.bgNotify!==false?'checked':''} ${TOKEN?'':'disabled'}>履迹关着时也提醒（Windows 通知，由本机小助手发出）</label></div>
-  <div class="row" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="chk" data-set="digest" ${db.settings.digest!==false?'checked':''} ${TOKEN?'':'disabled'}>每天早上发一条今日汇总</label><select class="inp" data-set="digestHour" style="width:auto" ${TOKEN?'':'disabled'}>${[7,8,9,10,11].map(h=>`<option value="${h}" ${+(db.settings.digestHour??9)===h?'selected':''}>${h}:00</option>`).join('')}</select><span class="t2">今天的面试、快截止的 Offer 和岗位、该跟进的人、该复习的题</span></div></div>
- <div class="card set"><h3>ℹ️ 关于履迹</h3><p>当前版本：<b>${esc(document.querySelector('meta[name="lvji-version"]')?.content||'自用版')}</b>。拿到新的安装包后，双击里面的「安装或更新」就能升级，投递记录、简历和设置都会保留。数据保存在「文档\\求职进度」文件夹。</p></div>
+  <div class="row" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="chk" data-set="digest" ${db.settings.digest!==false?'checked':''} ${TOKEN?'':'disabled'}>每天早上发一条今日汇总</label><select class="inp" data-set="digestHour" style="width:auto" ${TOKEN?'':'disabled'}>${[7,8,9,10,11].map(h=>`<option value="${h}" ${+(db.settings.digestHour??9)===h?'selected':''}>${h}:00</option>`).join('')}</select><span class="t2">今天的面试、快截止的 Offer 和岗位、该跟进的人、该复习的题</span></div></div>`)}
+${setG('link','🔗 连接','浏览器扩展、邮箱收信、手机上看',`
  <div class="card set" id="extCard"><h3>🔗 投递自动记录（Boss直聘 · 牛客网）</h3><p>装上浏览器扩展「履迹助手」后：在 Boss直聘 网页上点「立即沟通」、在牛客网职位页「立即申请」并确认后，都会自动记到履迹（已投递）；牛客上跳去公司官网网申的，先记成「待投递」提醒你填完。Boss 的 HR 在聊天里约面试时，会自动交给 AI 识别并提醒你建日程。它只读你正在看的页面，不会替你点任何按钮，也不碰你的账号。手机 App 上的操作记不到。</p>
  <ol class="t2" style="margin:4px 0 10px;padding-left:20px;line-height:2"><li>点下面「打开扩展文件夹」</li><li>在 Edge 地址栏输入 <code>edge://extensions</code> 回车（Chrome 是 <code>chrome://extensions</code>），打开左边或右上角的「开发人员模式」</li><li>点「加载解压缩的扩展」，选刚才打开的那个文件夹</li><li>关掉履迹再从桌面打开一次，扩展就自动连上了</li></ol>
  <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" data-act="extopen">📂 打开扩展文件夹</button><button class="btn ghost" data-act="extcopy">复制 edge://extensions</button><span class="t2" id="extStat">${TOKEN?'检查中…':''}</span></div><div id="extDiag"></div></div>
- ${TOKEN?`<div class="card set"><h3>🤖 Agent 额度（可选）</h3><p>给同时在用 AI 编程工具的人：打开后，履迹会读取本机 Claude Code、Codex、Kimi、Qoder、Gemini 等工具的用量记录，在「Agent 额度」页显示还剩多少额度。这些记录只在你电脑上读取，不会上传。和求职无关，默认关闭。</p>
- <div class="row" style="gap:8px">${agShow()?'<span class="tag" style="color:var(--ok)">✓ 已打开</span><button class="btn" data-act="agentoff">关闭</button>':'<button class="btn" data-act="agenton">打开 Agent 额度</button>'}</div></div>`:''}
  ${TOKEN?mailCardSet():''}
- ${TOKEN?phoneCard():''}
- <div class="card set"><h3>🧩 力扣同步</h3><p>填上力扣（leetcode.cn）用户名，概览页会显示刷题数、提交热力图、每日一题和最近通过的题，打开履迹时和之后每 30 分钟自动同步。只读取公开主页，不需要登录，也不要密码。用户名就是个人主页网址 leetcode.cn/u/<b>这一段</b>/，直接粘贴主页网址也行。</p><div class="row" style="flex-wrap:wrap;gap:8px"><input class="inp" id="lcU" value="${esc(db.settings.lcUser||'')}" placeholder="如：zhang-san" style="width:220px"><button class="btn primary" data-act="lcsave">${db.settings.lcUser?'保存并同步':'连接'}</button>${db.settings.lcUser?'<button class="btn ghost" data-act="lcoff">断开</button>':''}<span class="t2" id="lcStat">${db.lcErr?'😵 '+esc(db.lcErr):db.lc?`✓ 已连上 ${esc(db.lc.name)}，累计 ${db.lc.solved.all} 题，${ago(db.lc.at,Date.now())}同步`:''}</span></div></div>
+ ${TOKEN?phoneCard():''}`)}
+${setG('ai','🤖 AI 与刷题','AI 助手、力扣同步、Agent 额度',`
  <div class="card set"><h3>🤖 AI 助手</h3><p>模拟面试、识别面试邀请、按 JD 改简历、参考答案、写话术、复盘总结和公司速查都会用到。用的时候会把这次需要的内容（JD、简历、题目、复盘等）发给对应的服务，不用就不会发。首选的不可用（没余额、没登录）时会自动换下一个；公司速查要联网搜索，只能用 Claude Code 或 Codex。</p><div class="row"><span>首选</span><select class="inp" data-set="aiEngine" style="width:auto">${[['deepseek','DeepSeek（最快、最便宜）'],['claude','Claude Code'],['codex','Codex（较慢）']].map(([k,n])=>`<option value="${k}" ${(db.settings.aiEngine||'deepseek')===k?'selected':''}>${n}</option>`).join('')}</select><button class="btn sm" data-act="aitest">测试一下</button></div><div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><span>DeepSeek 密钥</span><input class="inp" type="password" id="dsKey" placeholder="sk-…（在 platform.deepseek.com 申请）" autocomplete="off" style="width:280px"><button class="btn sm" data-act="dskey">保存</button><span class="t2" id="dsKeyStat"></span></div><div class="row" id="aiStat" style="margin-top:8px;flex-wrap:wrap;gap:6px"><span class="t2">${TOKEN?'正在检查…':'要从桌面快捷方式打开履迹才能用 AI'}</span></div></div>
+ <div class="card set"><h3>🧩 力扣同步</h3><p>填上力扣（leetcode.cn）用户名，概览页会显示刷题数、提交热力图、每日一题和最近通过的题，打开履迹时和之后每 30 分钟自动同步。只读取公开主页，不需要登录，也不要密码。用户名就是个人主页网址 leetcode.cn/u/<b>这一段</b>/，直接粘贴主页网址也行。</p><div class="row" style="flex-wrap:wrap;gap:8px"><input class="inp" id="lcU" value="${esc(db.settings.lcUser||'')}" placeholder="如：zhang-san" style="width:220px"><button class="btn primary" data-act="lcsave">${db.settings.lcUser?'保存并同步':'连接'}</button>${db.settings.lcUser?'<button class="btn ghost" data-act="lcoff">断开</button>':''}<span class="t2" id="lcStat">${db.lcErr?'😵 '+esc(db.lcErr):db.lc?`✓ 已连上 ${esc(db.lc.name)}，累计 ${db.lc.solved.all} 题，${ago(db.lc.at,Date.now())}同步`:''}</span></div></div>
+ ${TOKEN?`<div class="card set"><h3>🤖 Agent 额度（可选）</h3><p>给同时在用 AI 编程工具的人：打开后，履迹会读取本机 Claude Code、Codex、Kimi、Qoder、Gemini 等工具的用量记录，在「Agent 额度」页显示还剩多少额度。这些记录只在你电脑上读取，不会上传。和求职无关，默认关闭。</p>
+ <div class="row" style="gap:8px">${agShow()?'<span class="tag" style="color:var(--ok)">✓ 已打开</span><button class="btn" data-act="agentoff">关闭</button>':'<button class="btn" data-act="agenton">打开 Agent 额度</button>'}</div></div>`:''}`)}
+${setG('me','🙋 我和外观','关于我、每周目标、左边栏、深浅色、快捷键、版本',`
  <div class="card set"><h3>🙋 关于我</h3><p>名字、目标岗位、意向城市、期望薪资、求职开始日期和给自己的一句话，会显示在概览顶部。</p><div class="row"><button class="btn" data-act="editme">编辑</button></div></div>
  <div class="card set"><h3>🎯 每周投递目标</h3><p>概览页会显示本周进度。设为 0 则不显示。</p><div class="row"><input class="inp" type="number" min="0" max="200" data-set="weekGoal" value="${db.settings.weekGoal}" style="width:100px"> 个 / 周</div></div>
  ${navPinCard()}
  <div class="card set"><h3>🎨 外观</h3><p>当前：${db.theme==='dark'?'深色':'浅色'}</p><div class="row"><button class="btn" data-act="theme">切换深色 / 浅色</button></div></div>
  ${db.apps.some(a=>a.sample)?`<div class="card set"><h3>🧹 示例数据</h3><p>当前有 ${db.apps.filter(a=>a.sample).length} 条示例记录。</p><div class="row"><button class="btn danger" data-act="clearsample">清除全部示例数据</button></div></div>`:''}
- <div class="card set"><h3>⌨️ 快捷键</h3><div class="kbd"><kbd>Ctrl + K</kbd><span>全局搜索：投递、人脉、故事、能力、日记、题目、页面</span><kbd>空格 / 1 2 3</kbd><span>抽卡复习时：翻面 / 忘了 / 模糊 / 记得</span><kbd>Ctrl + N</kbd><span>新增投递</span><kbd>Ctrl + V</kbd><span>不在输入框时粘贴链接或多行文字，自动新建投递</span><kbd>Esc</kbd><span>关闭面板 / 弹窗</span><kbd>1 ~ 9</kbd><span>切换左边栏常驻的页面（不在输入时）</span></div></div>`;
+ <div class="card set"><h3>⌨️ 快捷键</h3><div class="kbd"><kbd>Ctrl + K</kbd><span>全局搜索：投递、人脉、故事、能力、日记、题目、页面</span><kbd>空格 / 1 2 3</kbd><span>抽卡复习时：翻面 / 忘了 / 模糊 / 记得</span><kbd>Ctrl + N</kbd><span>新增投递</span><kbd>Ctrl + V</kbd><span>不在输入框时粘贴链接或多行文字，自动新建投递</span><kbd>Esc</kbd><span>关闭面板 / 弹窗</span><kbd>1 ~ 9</kbd><span>切换左边栏常驻的页面（不在输入时）</span></div></div>
+ <div class="card set"><h3>ℹ️ 关于履迹</h3><p>当前版本：<b>${esc(document.querySelector('meta[name="lvji-version"]')?.content||'自用版')}</b>。拿到新的安装包后，双击里面的「安装或更新」就能升级，投递记录、简历和设置都会保留。数据保存在「文档\\求职进度」文件夹。</p></div>`)}`;
 }
 

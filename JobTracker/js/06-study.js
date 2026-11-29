@@ -166,6 +166,7 @@ function vReview(){const R=pRange(rvU,rvO),c=pStats(R),p=pStats(pRange(rvU,rvO+1
   <div class="card sec"><h3>进度变化<span class="m">${c.moves.length} 次</span></h3><div style="max-height:430px;overflow:auto">${c.moves.length?c.moves.map(({a,h})=>`<div class="ev-row" data-open="${a.id}"><div style="flex:1;min-width:0"><div class="t1">${esc(a.company)} <span class="t2">${esc(a.role)}</span></div><div class="t2">${h.at.slice(5,16)} · ${SM[h.from]?.n||''} → <b style="color:${SM[h.to]?.c}">${SM[h.to]?.n||''}</b></div></div></div>`).join(''):'<div class="empty">这段时间没有进度变化</div>'}</div></div></div>
  ${failCard()}
  ${resumeCard()}
+ ${dashStats()}
  <div class="card sec" style="margin-top:16px"><h3>🧭 我的历程<span class="m">重要的节点会自动记下，也可以自己添加</span></h3>
   <div class="tools"><input type="date" class="inp" id="msDate" value="${today()}" max="${today()}"><input class="inp" id="msTitle" placeholder="比如：第一次独立做完一个项目、拿到第一个内推……" style="flex:1;min-width:220px"><button class="btn sm primary" data-act="addms">＋ 添加</button><button class="btn sm" data-act="poster">🎨 生成求职季海报</button></div>
   <div class="tl">${milestones().map((m,i)=>`<div class="it" data-e="${m.e}" style="--n:${i}"><div class="t1">${esc(m.t)}${m.id?` <a href="#" data-delms="${m.id}" class="t2" title="删除" style="font-weight:400">✕</a>`:''}</div><div class="t2">${m.d}</div></div>`).join('')}</div></div>`;}

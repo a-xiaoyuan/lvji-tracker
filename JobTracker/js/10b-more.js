@@ -138,3 +138,8 @@ function navHtml(cnt){const {main,more}=navSplit(),b=([k,n])=>`<button data-view
  return main.map(b).join('')+(more.length?`<details class="navmore"${open?' open':''}><summary title="更多页面"><span class="nmi">⋯</span>更多</summary>${more.map(b).join('')}</details>`:'')+'<div class="navg"></div>'+b(['settings','设置与备份']);}
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('navmore'))NAV_OPEN=e.target.open;},true);
 function navPinCard(){const P=navPins();return `<div class="card set"><h3>🧭 左边栏</h3><p>勾上的页面一直显示在左边栏，没勾的收在「更多」里，点开就能用。</p><div class="navpins">${VIEWS.filter(([k])=>k!=='settings').map(([k,n])=>`<label><input type="checkbox" data-navpin="${k}" ${P.includes(k)?'checked':''}> ${n}</label>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="navreset">恢复默认</button></div></div>`;}
+
+/* ---------- 设置页：卡片分组折叠，展开过的组在这次打开期间保持展开 ---------- */
+let SET_OPEN={data:1};
+function setG(k,title,sub,html){return `<details class="setg" data-g="${k}"${SET_OPEN[k]?' open':''}><summary><b>${title}</b><span class="t2">${sub}</span></summary><div class="setgb">${html}</div></details>`;}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('setg'))SET_OPEN[d.dataset.g]=d.open?1:0;},true);
